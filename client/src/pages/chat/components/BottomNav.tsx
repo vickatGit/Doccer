@@ -1,16 +1,21 @@
-import { RootState } from "@/store";
+import { resetDocApi } from "@/api";
+import { closeAbly } from "@/config/ably";
+import { AppDispatch, RootState } from "@/store";
+import { setUser } from "@/store/reducers/auth";
+import { resetChatState } from "@/store/reducers/chat";
 import {
   ArrowRightEndOnRectangleIcon,
   BookmarkIcon,
   Cog6ToothIcon,
   HomeIcon,
 } from "@heroicons/react/24/outline";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch<AppDispatch>();
   const userState = useSelector((state: RootState) => state.authReducer);
 
   const navItems = [
@@ -54,6 +59,11 @@ const BottomNav = () => {
         }`}
         onClick={() => {
           localStorage.removeItem("authToken");
+          localStorage.removeItem("chatId");
+          resetDocApi();
+          closeAbly();
+          dispatch(setUser(null));
+          dispatch(resetChatState());
           navigate("/");
         }}
       >

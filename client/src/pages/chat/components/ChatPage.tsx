@@ -27,6 +27,11 @@ const ChatPage = () => {
   const isUserNearBottomRef = useRef(true);
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const [responseStream, setResponseStream] = useState<string | null>("");
+  const [isThinking, setIsThinking] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const isUploadingRef = useRef(false);
   const { messages, isLoading, hasMore, loadOlderMessages, addMessage } =
     useChatPagination(chatState.selectedChat?._id);
   const [open, setOpen] = useState(false);
@@ -46,11 +51,17 @@ const ChatPage = () => {
   }, [open]);
 
   useEffect(() => {
-    console.log("param chatId : ", chatId);
-    const chat = chatState.chats?.find((chat) => chat._id === chatId);
-    if (chat) dispatch(setSelectedChat(chat));
-    else navigate("/chat");
-  }, [chatId]);
+    if (!chatId) return;
+    if (chatState.chats === null) return;
+    const chat = chatState.chats.find((c) => c._id === chatId);
+    if (chat) {
+      if (chatState.selectedChat?._id !== chat._id) {
+        dispatch(setSelectedChat(chat));
+      }
+    } else {
+      navigate("/chat", { replace: true });
+    }
+  }, [chatId, chatState.chats]);
 
   const fetchFileInfos = async () => {
     if (!attachements || attachements.length === 0) return;
@@ -78,6 +89,7 @@ const ChatPage = () => {
 
     console.log(`Total files selected: ${files.length}`);
     const validFiles: File[] = [];
+    const rejectedMessages: string[] = [];
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -90,6 +102,7 @@ const ChatPage = () => {
       // Check type
       if (!checkType(file)) {
         console.log(`❌ ${file.name} failed type validation`);
+        rejectedMessages.push(`${file.name} (unsupported file type)`);
         continue;
       } else {
         console.log(`✅ ${file.name} passed type validation`);
@@ -102,6 +115,7 @@ const ChatPage = () => {
             file.size
           ).toFixed(2)} MB)`
         );
+        rejectedMessages.push(`${file.name} (exceeds ${maxSize} MB limit)`);
         continue;
       } else if (maxSize) {
         console.log(
@@ -113,6 +127,12 @@ const ChatPage = () => {
 
       validFiles.push(file);
       console.log(`➡️ ${file.name} added to validFiles`);
+    }
+
+    if (rejectedMessages.length > 0) {
+      setUploadError(`Skipped: ${rejectedMessages.join(", ")}`);
+    } else {
+      setUploadError(null);
     }
 
     if (validFiles.length === 0) {
@@ -128,11 +148,16 @@ const ChatPage = () => {
     console.log("File input cleared");
   };
 
-  const uploadFile = async () => {
-    if (!attachements || attachements.length === 0) {
+  const uploadFile = async (): Promise<boolean> => {
+    if (isUploadingRef.current) return false;
+    if (!attachements || attachements.length === 0 || !chatState.selectedChat) {
       console.log("No files to upload");
-      return;
+      return false;
     }
+
+    isUploadingRef.current = true;
+    setIsUploading(true);
+    setUploadError(null);
 
     const formData = new FormData();
 
@@ -142,24 +167,61 @@ const ChatPage = () => {
       console.log(`Appending file: ${file.name}`);
     });
 
+    const targetChatId = chatState.selectedChat._id;
+
     try {
-      await docApi.post(
-        `/api/chat/upload/${(chatState.selectedChat as any)._id}`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
+      const res = await docApi.post(`/api/chat/upload/${targetChatId}`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      const rawFiles = Array.isArray(res.data?.files) ? res.data.files : [];
+      const uploadedFiles = rawFiles.filter(
+        (f: any) => f && typeof f === "object" && "url" in f
       );
+      const currentChat = chatStateRef.current.selectedChat;
+      if (currentChat && currentChat._id === targetChatId) {
+        if (uploadedFiles.length > 0) {
+          const updatedChat = {
+            ...currentChat,
+            files: [...(currentChat.files || []), ...uploadedFiles],
+          };
+          dispatch(setSelectedChat(updatedChat));
+          const updatedChats = chatStateRef.current.chats?.map((c) =>
+            c._id === targetChatId ? updatedChat : c
+          );
+          if (updatedChats) dispatch(setChats(updatedChats));
+        }
+        setFileInfos(null);
+        setAttachments(null);
+        setOpen(false);
+      }
 
       console.log("Files uploaded successfully");
-      setFileInfos(null);
-      setAttachments(null);
-      navigate(0);
-    } catch (error) {
+      return true;
+    } catch (error: any) {
       console.error("Error uploading files:", error);
+      const currentChat = chatStateRef.current.selectedChat;
+      if (currentChat && currentChat._id === targetChatId) {
+        setUploadError(
+          error?.response?.data?.message ||
+            "File upload failed. Please try again."
+        );
+      }
+      return false;
+    } finally {
+      isUploadingRef.current = false;
+      setIsUploading(false);
     }
+  };
+
+  const handleCloseUpload = () => {
+    if (isUploadingRef.current) return;
+    setOpen(false);
+    setUploadError(null);
+    setFileInfos(null);
+    setAttachments(null);
   };
 
   useEffect(() => {
@@ -213,39 +275,55 @@ const ChatPage = () => {
         subscribeToRoom(chatState.selectedChat?._id, {
           onResponseStart: () => {
             console.log("room : onResponseStart");
-            // showThinkingAnimation();
+            setStreamError(null);
+            setIsThinking(true);
           },
           onStream: (payload: any) => {
             console.log("room : onStream");
+            setIsThinking(false);
             setResponseStream((prev) => (prev ?? "") + (payload.chunk ?? ""));
-            // appendStreamChunk(payload.chunk);
-            // bottomRef?.current?.scrollIntoView({ behavior: "smooth" });
             if (isUserNearBottomRef.current) {
               bottomRef.current?.scrollIntoView({ behavior: "smooth" });
             }
           },
           onDone: (payload: any) => {
             console.log("room : onDone", payload);
+            const targetChatId =
+              payload?.roomId || chatStateRef.current.selectedChat?._id;
             const updateChats = (answer: string) => {
               const chats = chatStateRef.current.chats?.map((c) => {
                 const chat = { ...c };
-                if (chat._id === chatState.selectedChat?._id) {
+                if (targetChatId && chat._id === targetChatId) {
                   if (answer) {
                     chat.lastAnswer = answer;
                   }
                 }
                 return chat;
               });
-              dispatch(setChats(chats));
+              if (chats) dispatch(setChats(chats));
             };
+            setIsThinking(false);
             setResponseStream(null);
             addMessage(payload.final);
             updateChats(payload?.final?.msg);
           },
-          onFailed: () => {
-            console.log("room : onFailed");
-            // showError(payload.error);
+          onFailed: (payload: any) => {
+            console.log("room : onFailed", payload);
+            const targetChatId =
+              payload?.roomId || chatStateRef.current.selectedChat?._id;
+            const chats = chatStateRef.current.chats?.map((c) => {
+              if (targetChatId && c._id === targetChatId && c.lastAnswer === "...") {
+                return { ...c, lastAnswer: "Failed to generate response" };
+              }
+              return c;
+            });
+            if (chats) dispatch(setChats(chats));
+            setIsThinking(false);
             setResponseStream(null);
+            setStreamError(
+              payload?.error?.message ||
+                "Failed to generate a response. Please try again."
+            );
           },
         });
       } catch (error) {
@@ -260,7 +338,13 @@ const ChatPage = () => {
           console.log("error : ", error);
         }
       }
+      setIsThinking(false);
+      setStreamError(null);
       setResponseStream(null);
+      setUploadError(null);
+      setFileInfos(null);
+      setAttachments(null);
+      setOpen(false);
     };
   }, [chatState.selectedChat?._id]);
 
@@ -320,7 +404,7 @@ const ChatPage = () => {
                 <div className="flex flex-col">
                   <p className="text-xl">Hi, {authState.user?.name}!</p>
                   <p className="font-bold text-2xl">{`${
-                    chatState.selectedChat?.files?.length || 0 > 0
+                    (chatState.selectedChat?.files?.length || 0) > 0
                       ? "How Can I Help You ?"
                       : "Upload File to Start the Chat"
                   } `}</p>
@@ -336,7 +420,9 @@ const ChatPage = () => {
                   onFileChange={handleFileChange}
                   fileInfos={fileInfos}
                   uploadFile={uploadFile}
-                  setOpen={setOpen}
+                  setOpen={handleCloseUpload}
+                  isUploading={isUploading}
+                  uploadError={uploadError}
                 />
               </div>
             </div>
@@ -358,6 +444,20 @@ const ChatPage = () => {
                 {responseStream != null && responseStream != "" && (
                   <StreamMessage msg={responseStream} key={"response-stream"} />
                 )}
+                {isThinking && (!responseStream || responseStream === "") && (
+                  <div className="flex justify-start mt-10">
+                    <div className="rounded-[2rem] bg-white shadow-xl py-4 px-5 text-sm text-muted-foreground animate-pulse">
+                      Thinking...
+                    </div>
+                  </div>
+                )}
+                {streamError && (
+                  <div className="flex justify-start mt-4">
+                    <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-2 text-xs text-red-700">
+                      {streamError}
+                    </div>
+                  </div>
+                )}
                 <div ref={bottomRef} key={"tracker"} />
               </div>
               {!chatState.selectedChat?.files ||
@@ -376,6 +476,10 @@ const ChatPage = () => {
               handleFileChange={handleFileChange}
               uploadFile={uploadFile}
               setOpen={setOpen}
+              isBusy={isThinking || Boolean(responseStream)}
+              isUploading={isUploading}
+              setIsThinking={setIsThinking}
+              setStreamError={setStreamError}
             />
           )}
         </div>

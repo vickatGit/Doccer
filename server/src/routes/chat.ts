@@ -103,6 +103,7 @@ router.post(
     }
 
     try {
+      const uploadedFiles: any[] = [];
       const uploadedFileIds: mongoose.Types.ObjectId[] = [];
 
       for (const file of files) {
@@ -127,6 +128,7 @@ router.post(
           key: data.Key,
           url: data.Location,
         });
+        uploadedFiles.push(uploadedFile);
         uploadedFileIds.push(uploadedFile._id);
 
         console.log(
@@ -146,7 +148,7 @@ router.post(
 
       res.status(200).json({
         message: "Files uploaded and processed successfully",
-        files: uploadedFileIds,
+        files: uploadedFiles,
       });
     } catch (error) {
       console.error("Error uploading files:", error);

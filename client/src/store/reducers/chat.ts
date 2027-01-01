@@ -54,12 +54,17 @@ const chatSlice = createSlice({
     addMessage: (state, action) => {
       state.messages?.push(action.payload);
     },
+    removeMessage: (state, action) => {
+      if (!state.messages) return;
+      state.messages = state.messages.filter((m) => m._id !== action.payload);
+    },
     setSelectedChat: (state, action) => {
       state.selectedChat = action.payload;
     },
     setSelectedPage: (state, action) => {
       state.selectedPage = action.payload;
     },
+    resetChatState: () => initialState,
   },
 });
 
@@ -69,5 +74,7 @@ export const {
   setSelectedChat,
   setSelectedPage,
   addMessage,
+  removeMessage,
+  resetChatState,
 } = chatSlice.actions;
 export default chatSlice.reducer;

@@ -1,5 +1,8 @@
+import { resetDocApi } from "@/api";
+import { closeAbly } from "@/config/ably";
 import { AppDispatch, RootState } from "@/store";
-import { setSelectedPage } from "@/store/reducers/chat";
+import { setUser } from "@/store/reducers/auth";
+import { resetChatState, setSelectedPage } from "@/store/reducers/chat";
 import {
   ArrowRightEndOnRectangleIcon,
   BookmarkIcon,
@@ -69,6 +72,11 @@ const AppSidebar = () => {
               className="p-[0.55rem] rounded-md hover:bg-primary/10 cursor-pointer"
               onClick={() => {
                 localStorage.removeItem("authToken");
+                localStorage.removeItem("chatId");
+                resetDocApi();
+                closeAbly();
+                dispatch(setUser(null));
+                dispatch(resetChatState());
                 navigate("/");
               }}
             >

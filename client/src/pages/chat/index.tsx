@@ -33,21 +33,19 @@ const index = () => {
         // update chat list entry to "AI generating..."
       },
       onResponseDone: (payload: any) => {
+        const targetRoomId =
+          payload?.roomId || chatStateRef.current.selectedChat?._id;
         const updateChats = (answer: string) => {
-          console.log(
-            "room : onDone",
-            JSON.stringify(chatStateRef?.current?.chats, null, 4)
-          );
           const chats = chatStateRef.current.chats?.map((c) => {
             const chat = { ...c };
-            if (chat._id === chatState.selectedChat?._id) {
+            if (targetRoomId && chat._id === targetRoomId) {
               if (answer) {
                 chat.lastAnswer = answer;
               }
             }
             return chat;
           });
-          dispatch(setChats(chats));
+          if (chats) dispatch(setChats(chats));
         };
         updateChats(payload?.final?.msg);
       },

@@ -3,15 +3,20 @@ import { createChat } from "@/api";
 import { AppDispatch } from "@/store";
 import { setSelectedChat } from "@/store/reducers/chat";
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useMediaQuery } from "react-responsive";
+import { useNavigate } from "react-router-dom";
 import { useChatList } from "../hooks/useChatsList";
 import ChatNew from "./ChatNew";
 
 const Chats: React.FC = () => {
   const isMobile = useMediaQuery({ maxWidth: 600 });
   const isIpad = useMediaQuery({ maxWidth: 1250 });
+  const navigate = useNavigate();
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const isCreatingRef = useRef(false);
   const { chats, isLoading, hasMore, loadMore, setSearch, search, setChats } =
     useChatList({ initialLimit: 10 });
 
@@ -37,16 +42,27 @@ const Chats: React.FC = () => {
   }, [hasMore, isLoading, loadMore]);
 
   const onCreateChat = async () => {
+    if (isCreatingRef.current) return;
+    isCreatingRef.current = true;
+    setIsCreating(true);
+    setCreateError(null);
     try {
       const created: any = await createChat(); // server returns new chat
-      // prepend it locally
-      const allChats = [created.data.chat, ...(chats || [])];
+      const newChat = created.data.chat;
+      const allChats = [newChat, ...(chats || [])];
       dispatch(setChats(allChats));
-      dispatch(setSelectedChat(created.data.chat));
-      // optionally refresh to get server data
-      // refresh();
-    } catch (err) {
+      dispatch(setSelectedChat(newChat));
+      if (newChat?._id) {
+        navigate(`/chat/${newChat._id}`);
+      }
+    } catch (err: any) {
       console.error("createChat err", err);
+      setCreateError(
+        err?.response?.data?.message || "Could not create chat. Try again."
+      );
+    } finally {
+      isCreatingRef.current = false;
+      setIsCreating(false);
     }
   };
 
@@ -82,13 +98,19 @@ const Chats: React.FC = () => {
         >
           <div className="flex w-full justify-between items-center">
             <p className="text-2xl font-medium">Chats</p>
-            <div
-              role="button"
-              className="w-8 h-8 p-2 border rounded-md bg-white hover:bg-primary/10 cursor-pointer"
+            <button
+              type="button"
+              disabled={isCreating}
+              className={`w-8 h-8 p-2 border rounded-md bg-white transition ${
+                isCreating
+                  ? "opacity-50 cursor-not-allowed"
+                  : "hover:bg-primary/10 cursor-pointer"
+              }`}
               onClick={onCreateChat}
+              title="New chat"
             >
               <PlusIcon />
-            </div>
+            </button>
           </div>
 
           <div className="mt-6 mx-2 border h-8 rounded-md py-1 px-2 flex gap-1 items-center bg-secondary">
@@ -105,6 +127,11 @@ const Chats: React.FC = () => {
               <AdjustmentsHorizontalIcon />
             </div> */}
           </div>
+          {createError && (
+            <p className="mt-2 mx-2 text-[0.7rem] font-medium text-red-600">
+              {createError}
+            </p>
+          )}
         </div>
 
         <div
@@ -121,18 +148,14 @@ const Chats: React.FC = () => {
               className={`flex flex-wrap gap-2 p-4 overflow-y-auto justify-start`}
             >
               {Array.isArray(chats) &&
-                chats.map((chat: any) =>
-                  chat.files.length > 0 ? (
-                    <div
-                      key={chat._id}
-                      className="flex-1 max-w-[22rem] min-w-[18rem]" // min-width prevents cards from shrinking too much
-                    >
-                      <ChatNew chat={chat} />
-                    </div>
-                  ) : (
-                    <></>
-                  )
-                )}
+                chats.map((chat: any) => (
+                  <div
+                    key={chat._id}
+                    className="flex-1 max-w-[22rem] min-w-[18rem]" // min-width prevents cards from shrinking too much
+                  >
+                    <ChatNew chat={chat} />
+                  </div>
+                ))}
             </div>
           )}
 

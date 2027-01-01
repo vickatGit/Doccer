@@ -36,6 +36,10 @@ export const setupDocApi = (authToken: string | undefined | null) => {
 
 setupDocApi(localStorage.getItem("authToken"));
 
+export const resetDocApi = () => {
+  docApi = null;
+};
+
 export const getUserDetails = async () => {
   const data = await docApi.get("/api/auth/details");
   return data;
@@ -92,7 +96,7 @@ export const getMessages = async (
 };
 
 export const getAnswer = async (chatId: string, question: string) => {
-  await fetch(
+  const res = await fetch(
     `${
       env === "dev" ? devBaseurl : prodBaseurl
     }/api/chat/message/ask/${chatId}`,
@@ -106,4 +110,17 @@ export const getAnswer = async (chatId: string, question: string) => {
       body: JSON.stringify({ question }),
     }
   );
+
+  if (!res.ok) {
+    let errorMsg = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.message) errorMsg = data.message;
+    } catch {
+      // ignore non-JSON body
+    }
+    throw new Error(errorMsg);
+  }
+
+  return res.json();
 };
