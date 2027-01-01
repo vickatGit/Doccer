@@ -26,6 +26,9 @@ const ChatPage = () => {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const isUserNearBottomRef = useRef(true);
   const messagesRef = useRef<HTMLDivElement | null>(null);
+  const isPrependingRef = useRef(false);
+  const prevChatIdRef = useRef<string | undefined>(undefined);
+  const prevLastMsgIdRef = useRef<string | undefined>(undefined);
   const [responseStream, setResponseStream] = useState<string | null>("");
   const [isThinking, setIsThinking] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -235,11 +238,18 @@ const ChatPage = () => {
     // Handle pagination
     if (scrollTop === 0 && hasMore && !isLoading) {
       const prevScrollHeight = scrollHeight;
-      loadOlderMessages().then(() => {
-        requestAnimationFrame(() => {
-          el.scrollTop = el.scrollHeight - prevScrollHeight;
+      isPrependingRef.current = true;
+      loadOlderMessages()
+        .then(() => {
+          requestAnimationFrame(() => {
+            el.scrollTop = el.scrollHeight - prevScrollHeight;
+          });
+        })
+        .finally(() => {
+          requestAnimationFrame(() => {
+            isPrependingRef.current = false;
+          });
         });
-      });
     }
 
     const distanceFromBottom = scrollHeight - (scrollTop + clientHeight);
@@ -283,29 +293,43 @@ const ChatPage = () => {
             setIsThinking(false);
             setResponseStream((prev) => (prev ?? "") + (payload.chunk ?? ""));
             if (isUserNearBottomRef.current) {
-              bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+              bottomRef.current?.scrollIntoView({ behavior: "auto" });
             }
           },
           onDone: (payload: any) => {
             console.log("room : onDone", payload);
             const targetChatId =
               payload?.roomId || chatStateRef.current.selectedChat?._id;
-            const updateChats = (answer: string) => {
+            const updateChats = (answer: string, chatName?: string) => {
               const chats = chatStateRef.current.chats?.map((c) => {
                 const chat = { ...c };
                 if (targetChatId && chat._id === targetChatId) {
                   if (answer) {
                     chat.lastAnswer = answer;
                   }
+                  if (chatName) {
+                    chat.name = chatName;
+                  }
                 }
                 return chat;
               });
               if (chats) dispatch(setChats(chats));
+              if (
+                chatName &&
+                chatStateRef.current.selectedChat?._id === targetChatId
+              ) {
+                dispatch(
+                  setSelectedChat({
+                    ...chatStateRef.current.selectedChat,
+                    name: chatName,
+                  })
+                );
+              }
             };
             setIsThinking(false);
             setResponseStream(null);
             addMessage(payload.final);
-            updateChats(payload?.final?.msg);
+            updateChats(payload?.final?.msg, payload?.chatName);
           },
           onFailed: (payload: any) => {
             console.log("room : onFailed", payload);
@@ -349,10 +373,25 @@ const ChatPage = () => {
   }, [chatState.selectedChat?._id]);
 
   useEffect(() => {
-    if (messages?.length > 0) {
-      scrollToBottom();
+    const currentChatId = chatState.selectedChat?._id;
+    const lastMsgId =
+      messages && messages.length > 0
+        ? messages[messages.length - 1]?._id
+        : undefined;
+
+    const chatChanged = prevChatIdRef.current !== currentChatId;
+    const appendedNewMessage =
+      lastMsgId !== undefined && lastMsgId !== prevLastMsgIdRef.current;
+
+    prevChatIdRef.current = currentChatId;
+    prevLastMsgIdRef.current = lastMsgId;
+
+    if (messages && messages.length > 0 && !isPrependingRef.current) {
+      if (chatChanged || appendedNewMessage) {
+        scrollToBottom();
+      }
     }
-  }, [chatState.selectedChat?._id, messages?.length]);
+  }, [chatState.selectedChat?._id, messages]);
 
   return (
     <div className="relative p-2 w-full h-screen">

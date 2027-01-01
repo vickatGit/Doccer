@@ -164,11 +164,27 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
     return res.status(400).send({ message: "no question sent" });
   }
 
+  if (!chatId || !mongoose.Types.ObjectId.isValid(chatId)) {
+    return res.status(400).send({ message: "Valid Chat ID is required" });
+  }
+
   const fChat = await Chat.findOne({ _id: chatId });
+  if (!fChat) {
+    return res.status(404).send({ message: "Chat not found" });
+  }
+
+  let generatedChatName: string | undefined;
   if (fChat.name === "New Chat") {
-    const chatName = await detectChatName(question);
-    fChat.name = chatName;
-    fChat.save();
+    try {
+      const chatName = await detectChatName(question);
+      if (chatName) {
+        fChat.name = chatName;
+        await fChat.save();
+        generatedChatName = chatName;
+      }
+    } catch (err) {
+      console.error("Error detecting/saving chat name:", err);
+    }
   }
 
   // Save question as a message
@@ -183,6 +199,7 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
   try {
     await ablyService.publishResponseStarted(chatId, req.user.userId, {
       promptSnippet: question.slice(0, 120),
+      chatName: generatedChatName,
     });
   } catch (err) {
     console.error("publishResponseStarted err:", err);
@@ -190,12 +207,13 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
   }
 
   // Stream AI response
-  const stream = await getAnswer(question, chatId);
   let fullResponse = "";
   let seq = 0;
   let streamError = false;
 
   try {
+    const stream = await getAnswer(question, chatId);
+
     for await (const event of stream) {
       switch (event.type) {
         case "message-start":
@@ -255,6 +273,7 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
           try {
             await ablyService.publishResponseDone(chatId, req.user.userId, {
               text: message,
+              chatName: generatedChatName,
             });
           } catch (err) {
             console.error("publishResponseDone err:", err);
@@ -283,7 +302,10 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
 
   console.log("full response : ", fullResponse);
   // respond to HTTP caller if appropriate (this route previously used SSE/res.write)
-  return res.status(200).json({ status: streamError ? "failed" : "ok" });
+  return res.status(200).json({
+    status: streamError ? "failed" : "ok",
+    chatName: generatedChatName,
+  });
 });
 
 router.post("/", async (req: AuthRequest, res: Response) => {

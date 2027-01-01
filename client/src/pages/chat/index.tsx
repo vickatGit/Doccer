@@ -1,4 +1,4 @@
-import { getUserDetails } from "@/api";
+import { docApi, getUserDetails } from "@/api";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "@/pages/chat/components/AppSidebar";
 import ChatPage from "@/pages/chat/components/ChatPage";
@@ -35,19 +35,22 @@ const index = () => {
       onResponseDone: (payload: any) => {
         const targetRoomId =
           payload?.roomId || chatStateRef.current.selectedChat?._id;
-        const updateChats = (answer: string) => {
+        const updateChats = (answer: string, chatName?: string) => {
           const chats = chatStateRef.current.chats?.map((c) => {
             const chat = { ...c };
             if (targetRoomId && chat._id === targetRoomId) {
               if (answer) {
                 chat.lastAnswer = answer;
               }
+              if (chatName) {
+                chat.name = chatName;
+              }
             }
             return chat;
           });
           if (chats) dispatch(setChats(chats));
         };
-        updateChats(payload?.final?.msg);
+        updateChats(payload?.final?.msg, payload?.chatName);
       },
       onResponseFailed: (data: any) => {
         console.log("user :  onResponseFailed", JSON.stringify(data));
@@ -56,22 +59,28 @@ const index = () => {
     });
   };
 
+  const hasAuthToken = Boolean(localStorage.getItem("authToken")?.trim());
+  const isAuthenticated = hasAuthToken && Boolean(docApi);
+
   const getDetails = async () => {
-    const data = await getUserDetails();
-    dispatch(
-      setUser({
-        ...data.data,
-      })
-    );
+    try {
+      const data = await getUserDetails();
+      dispatch(
+        setUser({
+          ...data.data,
+        })
+      );
+    } catch (err) {
+      console.error("Failed to fetch user details:", err);
+    }
   };
   useEffect(() => {
-    const authToken = localStorage.getItem("authToken");
-    if (authToken && authToken.trim()) {
+    if (isAuthenticated) {
       getDetails();
     } else {
-      navigate("/");
+      navigate("/", { replace: true });
     }
-  }, []);
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
     if (authReducer.user) {
@@ -99,6 +108,10 @@ const index = () => {
     //   }
     // }
   }, [chatState.chats]);
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
     <SidebarProvider
       open={false}

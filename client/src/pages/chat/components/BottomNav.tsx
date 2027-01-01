@@ -19,18 +19,36 @@ const BottomNav = () => {
   const userState = useSelector((state: RootState) => state.authReducer);
 
   const navItems = [
-    { path: "/chat", icon: <HomeIcon />, label: "Home" },
-    { path: "/bookmarks", icon: <BookmarkIcon />, label: "Bookmark" },
+    { path: "/chat", icon: <HomeIcon />, label: "Home", enabled: true },
+    {
+      path: "/bookmarks",
+      icon: <BookmarkIcon />,
+      label: "Bookmark",
+      enabled: false,
+    },
     {
       path: "/profile",
       icon: (
         <div className="w-7 h-7 shrink-0 bg-black rounded-full overflow-hidden ">
-          <img src={userState.user?.img} className="object-cover" />
+          <img
+            src={userState.user?.img}
+            alt="Profile"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+            className="object-cover w-full h-full"
+          />
         </div>
       ),
       label: "Profile",
+      enabled: false,
     },
-    { path: "/settings", icon: <Cog6ToothIcon />, label: "Settings" },
+    {
+      path: "/settings",
+      icon: <Cog6ToothIcon />,
+      label: "Settings",
+      enabled: false,
+    },
   ];
 
   return (
@@ -40,14 +58,16 @@ const BottomNav = () => {
         return (
           <div
             key={item.path}
-            onClick={() => navigate(item.path)}
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = "none";
+            title={item.enabled ? item.label : `${item.label} (coming soon)`}
+            onClick={() => {
+              if (item.enabled) navigate(item.path);
             }}
             className={`flex w-10 h-10 p-2 flex-col items-center justify-center gap-1 text-sm transition-all ${
-              isActive
-                ? "text-[#2684fc] scale-110"
-                : "text-gray-700 hover:text-purple-400"
+              !item.enabled
+                ? "text-gray-400 opacity-50 cursor-not-allowed"
+                : isActive
+                ? "text-[#2684fc] scale-110 cursor-pointer"
+                : "text-gray-700 hover:text-purple-400 cursor-pointer"
             }`}
           >
             {item.icon}
