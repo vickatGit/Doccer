@@ -14,7 +14,7 @@ const StreamMessage: React.FC<Props> = ({ msg }) => {
         }`}
       >
         <div
-          className={`rounded-[2rem] bg-white shadow-xl font-medium relative py-5 px-5 max-w-[90%] min-w-[5rem] mb-[-0.4rem]`}
+          className={`rounded-[1.5rem] sm:rounded-[2rem] bg-white shadow-xl font-medium relative py-3.5 px-4 sm:py-5 sm:px-5 max-w-[95%] sm:max-w-[90%] min-w-0 overflow-x-auto mb-[-0.4rem]`}
         >
           <div className="flex flex-col gap-0.5 items-end italic">
             {/* {message.roomType !== "One-To-One" && (

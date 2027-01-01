@@ -394,9 +394,9 @@ const ChatPage = () => {
   }, [chatState.selectedChat?._id, messages]);
 
   return (
-    <div className="relative p-2 w-full h-screen">
+    <div className="relative p-1.5 sm:p-2 w-full h-dvh min-w-0">
       {chatState.selectedChat && (
-        <div className="rounded-[2rem] overflow-hidden w-full h-full flex flex-col flex-1 overflow-y-auto px-5  [background-image:linear-gradient(to_bottom,#F4F0F8,#F4F0F8,#F3F5ED,#F9EDF1,#F9EDF1)]">
+        <div className="rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden w-full h-full flex flex-col flex-1 overflow-y-auto px-3 sm:px-5 [background-image:linear-gradient(to_bottom,#F4F0F8,#F4F0F8,#F3F5ED,#F9EDF1,#F9EDF1)]">
           <div
             className="px-4 z-20 absolute rounded-[2rem] top-2 left-2 right-2 pt-2
              backdrop-blur-lg
@@ -432,17 +432,19 @@ const ChatPage = () => {
                 <XMarkIcon />
               </div>
             </div>
-            <div className="w-full z-20 mt-3 pb-10">
-              <div className="flex items-center gap-2">
-                <div className="overflow-hidden rounded-full h-22 w-22 shrink-0">
+            <div className="w-full z-20 mt-2 sm:mt-3 pb-4 sm:pb-10">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="overflow-hidden rounded-full h-12 w-12 sm:h-22 sm:w-22 shrink-0">
                   <img
                     src={aiAvatar}
                     className="h-full w-full object-cover"
                   ></img>
                 </div>
-                <div className="flex flex-col">
-                  <p className="text-xl">Hi, {authState.user?.name}!</p>
-                  <p className="font-bold text-2xl">{`${
+                <div className="flex flex-col min-w-0 pr-10">
+                  <p className="text-sm sm:text-xl truncate">
+                    Hi, {authState.user?.name}!
+                  </p>
+                  <p className="font-bold text-base sm:text-2xl leading-tight">{`${
                     (chatState.selectedChat?.files?.length || 0) > 0
                       ? "How Can I Help You ?"
                       : "Upload File to Start the Chat"
@@ -453,7 +455,7 @@ const ChatPage = () => {
             </div>
           </div>
           {doesFileExist && (
-            <div className="flex items-center justify-center absolute w-[90%] h-[97%]">
+            <div className="flex items-center justify-center absolute inset-0 px-4">
               <div className="w-full max-w-[25rem] h-[20rem] flex items-center justify-center">
                 <FileUpload
                   onFileChange={handleFileChange}
@@ -467,9 +469,9 @@ const ChatPage = () => {
             </div>
           )}
           {!doesFileExist && (
-            <div className="flex w-full h-full gap-10 cursor-pointer">
+            <div className="flex w-full h-full gap-2 sm:gap-10 min-w-0">
               <div
-                className="w-full h-full px-5 overflow-y-scroll flex-1 pb-40 pt-80"
+                className="w-full h-full px-1 sm:px-5 overflow-y-scroll flex-1 min-w-0 pb-28 sm:pb-40 pt-36 sm:pt-72"
                 ref={messagesRef}
                 onScroll={handleScroll}
               >

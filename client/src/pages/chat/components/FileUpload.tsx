@@ -42,7 +42,7 @@ const FileUpload: React.FC<FileUploadGlassProps> = ({
                   ${compact ? "p-3" : "p-6"}`}
     >
       <div
-        className={`w-4 h-4 text-red-500 absolute top-5 right-5 ${
+        className={`w-8 h-8 p-1.5 text-red-500 absolute top-3 right-3 flex items-center justify-center ${
           isUploading ? "opacity-40 cursor-not-allowed" : "cursor-pointer"
         }`}
         onClick={() => {
@@ -50,12 +50,12 @@ const FileUpload: React.FC<FileUploadGlassProps> = ({
         }}
         title={isUploading ? "Upload in progress" : "Close"}
       >
-        <XMarkIcon color="text-red-500" />
+        <XMarkIcon className="w-5 h-5" />
       </div>
 
       <div
-        className={`grid overflow-scroll pb-16 mt-5 ${
-          fileInfos?.length == 1 ? "grid-cols-1" : "grid-cols-2"
+        className={`grid overflow-y-auto pb-16 mt-5 place-items-center ${
+          fileInfos?.length == 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
         } gap-3`}
       >
         {fileInfos?.map((file, idx) => (

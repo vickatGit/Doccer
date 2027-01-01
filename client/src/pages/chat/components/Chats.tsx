@@ -78,12 +78,12 @@ const Chats: React.FC = () => {
     <div
       className={`${
         !isIpad && !isMobile ? "w-[27%]" : "w-full"
-      } h-screen relative bg-sidebar shrink-0`}
+      } h-dvh relative bg-sidebar shrink-0`}
     >
       {/* <div className="absolute inset-0 bg-gradient-to-b from-[#EBE5F0] to-[#E7E7E7]"></div> */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#ECE5F3] via-[#EEEDE4] to-[#EDDEE3]"></div>
 
-      <div className="w-full flex flex-col h-screen bg-transparent absolute pt-4 ">
+      <div className="w-full flex flex-col h-dvh bg-transparent absolute pt-4 ">
         <div
           className="px-4 z-100 absolute top-0 left-0 right-0 pb-10 pt-8
              backdrop-blur-lg
@@ -101,7 +101,7 @@ const Chats: React.FC = () => {
             <button
               type="button"
               disabled={isCreating}
-              className={`w-8 h-8 p-2 border rounded-md bg-white transition ${
+              className={`w-10 h-10 sm:w-8 sm:h-8 p-2.5 sm:p-2 border rounded-md bg-white transition ${
                 isCreating
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-primary/10 cursor-pointer"
@@ -113,15 +113,15 @@ const Chats: React.FC = () => {
             </button>
           </div>
 
-          <div className="mt-6 mx-2 border h-8 rounded-md py-1 px-2 flex gap-1 items-center bg-secondary">
-            <div className="h-4 w-4">
+          <div className="mt-5 sm:mt-6 mx-2 border h-10 sm:h-8 rounded-md py-1 px-2.5 sm:px-2 flex gap-1.5 sm:gap-1 items-center bg-secondary">
+            <div className="h-4 w-4 shrink-0">
               <MagnifyingGlassIcon />
             </div>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search chats..."
-              className="border-transparent focus:border-transparent outline-none text-xs flex-1 bg-transparent resize-none"
+              className="border-transparent focus:border-transparent outline-none text-base sm:text-xs flex-1 min-w-0 bg-transparent resize-none"
             />
             {/* <div className="h-4 w-4">
               <AdjustmentsHorizontalIcon />
@@ -140,18 +140,20 @@ const Chats: React.FC = () => {
         >
           {/* chat list sorted by updatedAt descending should already be from server */}
           {chats && Array.isArray(chats) && chats.length === 0 && !isLoading ? (
-            <div className="p-4 text-sm text-muted">No chats yet</div>
+            <div className="p-4 text-sm text-muted-foreground">
+              {search.trim() ? "No matching chats" : "No chats yet"}
+            </div>
           ) : Array.isArray(chats) && !isIpad ? (
             chats.map((chat: any) => <ChatNew chat={chat} key={chat._id} />)
           ) : (
             <div
-              className={`flex flex-wrap gap-2 p-4 overflow-y-auto justify-start`}
+              className={`flex flex-wrap gap-3 p-2 sm:p-4 overflow-y-auto justify-start`}
             >
               {Array.isArray(chats) &&
                 chats.map((chat: any) => (
                   <div
                     key={chat._id}
-                    className="flex-1 max-w-[22rem] min-w-[18rem]" // min-width prevents cards from shrinking too much
+                    className="w-full sm:flex-1 sm:max-w-[22rem] sm:min-w-[18rem]"
                   >
                     <ChatNew chat={chat} />
                   </div>

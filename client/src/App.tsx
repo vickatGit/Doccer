@@ -3,7 +3,7 @@ import Home from "./pages/home";
 import Doccer from "./pages/chat";
 function App() {
   return (
-    <div className="w-screen h-screen ">
+    <div className="w-full min-h-dvh">
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />

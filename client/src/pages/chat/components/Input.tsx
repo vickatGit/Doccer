@@ -133,7 +133,7 @@ const Input: React.FC<Props> = ({
   };
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-fit pb-11 shrink-0 px-28 bg-transparent">
+    <div className="absolute bottom-0 left-0 right-0 h-fit pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-11 shrink-0 px-3 sm:px-10 md:px-28 bg-transparent">
       <div className="flex gap-4 z-100">
         {/* {fileInfos?.map((file) => {
           return (
@@ -167,7 +167,7 @@ const Input: React.FC<Props> = ({
           <textarea
             rows={1}
             disabled={isUploading}
-            className="border-transparent focus:border-transparent outline-none text-sm flex-1 bg-transparent resize-none disabled:opacity-50"
+            className="border-transparent focus:border-transparent outline-none text-base sm:text-sm flex-1 min-w-0 bg-transparent resize-none disabled:opacity-50"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();

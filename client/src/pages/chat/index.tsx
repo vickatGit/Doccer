@@ -1,4 +1,4 @@
-import { docApi, getUserDetails } from "@/api";
+import { docApi, getChats, getUserDetails } from "@/api";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "@/pages/chat/components/AppSidebar";
 import ChatPage from "@/pages/chat/components/ChatPage";
@@ -9,7 +9,7 @@ import { setChats } from "@/store/reducers/chat";
 import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useMediaQuery } from "react-responsive";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { initAblyForUser, subscribeToUserChannel } from "../../config/ably";
 import BottomNav from "./components/BottomNav";
 
@@ -20,6 +20,9 @@ const index = () => {
   const chatState = useSelector((state: RootState) => state.chatReducer);
   const authReducer = useSelector((state: RootState) => state.authReducer);
   const navigate = useNavigate();
+  const { chatId } = useParams();
+  const showChatPage =
+    (!isMobile && !isIpad) || Boolean(chatState.selectedChat || chatId);
   const chatStateRef = useRef(chatState);
   useEffect(() => {
     chatStateRef.current = chatState;
@@ -75,6 +78,18 @@ const index = () => {
     }
   };
   useEffect(() => {
+    if (isAuthenticated && (isMobile || isIpad) && chatId && chatState.chats === null) {
+      getChats({ limit: 10 })
+        .then((res) => {
+          dispatch(setChats(res.chats));
+        })
+        .catch((err) => {
+          console.error("Failed to fetch chats for mobile route:", err);
+        });
+    }
+  }, [isAuthenticated, isMobile, isIpad, chatId, chatState.chats, dispatch]);
+
+  useEffect(() => {
     if (isAuthenticated) {
       getDetails();
     } else {
@@ -122,11 +137,11 @@ const index = () => {
       }
     >
       <AppSidebar />
-      <main className="flex w-full h-screen overflow-scroll bg-gradient-to-b from-[#ece6f1] via-[#EEEDE4] to-[#EDDEE3]">
-        {(isMobile || isIpad) && !chatState.selectedChat && <Chats />}
+      <main className="flex w-full h-dvh overflow-hidden bg-gradient-to-b from-[#ece6f1] via-[#EEEDE4] to-[#EDDEE3]">
+        {(isMobile || isIpad) && !showChatPage && <Chats />}
         {!isMobile && !isIpad && <Chats />}
-        <ChatPage />
-        {isMobile && <BottomNav />}
+        {showChatPage && <ChatPage />}
+        {isMobile && !showChatPage && <BottomNav />}
       </main>
     </SidebarProvider>
   );

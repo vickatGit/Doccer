@@ -10,17 +10,17 @@ const FriendMessage: React.FC<Props> = ({ msg }) => {
   const isHighlighted = false;
   return (
     <div>
-      <div className=" flex mt-10 gap-2">
-        <div className="overflow-hidden rounded-full h-12 w-12 mt-4 shrink-0">
+      <div className="flex mt-6 sm:mt-10 gap-2 min-w-0">
+        <div className="overflow-hidden rounded-full h-9 w-9 sm:h-12 sm:w-12 mt-2 sm:mt-4 shrink-0">
           <img src={aiAvatar} className="h-full w-full object-cover"></img>
         </div>
         <div
-          className={`flex justify-start  p-${isHighlighted ? 2 : 0} ${
+          className={`flex justify-start min-w-0 flex-1 p-${isHighlighted ? 2 : 0} ${
             isHighlighted ? "bg-[#eae9fc]" : "bg-transparent"
           }`}
         >
           <div
-            className={`rounded-[2rem] bg-white   font-medium relative py-5 px-5 max-w-[90%] min-w-[5rem] mb-[-0.4rem]`}
+            className={`rounded-[1.5rem] sm:rounded-[2rem] bg-white font-medium relative py-3.5 px-4 sm:py-5 sm:px-5 max-w-[95%] sm:max-w-[90%] min-w-0 overflow-x-auto mb-[-0.4rem]`}
           >
             <div className="flex flex-col gap-0.5 items-end italic">
               {/* {message.roomType !== "One-To-One" && (

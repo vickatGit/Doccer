@@ -34,7 +34,7 @@ const index = () => {
   }, []);
 
   return (
-    <div className="absolute flex justify-center inset-0 z-10 h-full w-full items-center px-5 py-24 [background:radial-gradient(145%_135%_at_50%_10%,#000_30%,#7D50DC_50%,#E5DCFA_70%)] ">
+    <div className="relative flex justify-center min-h-dvh w-full items-center overflow-y-auto px-5 py-20 [background:radial-gradient(145%_135%_at_50%_10%,#000_30%,#7D50DC_50%,#E5DCFA_70%)] ">
       <div className="absolute top-5 right-5 flex gap-2">
         {/* Login */}
         {/* <div
@@ -52,51 +52,49 @@ const index = () => {
         {/* Signup */}
         <div
           className="
-      bg-secondary px-5 py-1 rounded-full cursor-pointer shadow-2xl
+      bg-secondary px-5 py-1.5 rounded-full cursor-pointer shadow-2xl
       border-2 border-transparent 
       hover:border-[#613EAB] 
       transition
     "
           onClick={() => login()}
         >
-          <p className="text-primary text-[0.7rem] font-bold">Login</p>
+          <p className="text-primary text-xs font-bold">Login</p>
         </div>
       </div>
 
-      <div className=" w-[60%] flex flex-col justify-center items-center">
-        <div className="flex items-center w-[60%] justify-between">
-          <div className="w-16 h-16 rounded-full overflow-hidden  p-2 border border-[#2B1E52] ">
-            <div className="w-full h-full rounded-full  border border-[#2B1E52] p-3.5">
-              <img src={files} />
+      <div className="w-full max-w-2xl flex flex-col justify-center items-center px-2">
+        <div className="flex items-center w-full max-w-[16rem] sm:max-w-sm justify-between">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-full overflow-hidden p-1.5 sm:p-2 border border-[#2B1E52]">
+            <div className="w-full h-full rounded-full border border-[#2B1E52] p-2.5 sm:p-3.5 flex items-center justify-center">
+              <img src={files} alt="Documents" className="w-full h-full object-contain" />
             </div>
           </div>
-          <hr className="flex-1 border-[#2B1E52] border-[0.05rem]" />
-          <div className="w-20 h-20 rounded-full overflow-hidden  p-4 border border-[#2B1E52] [background:radial-gradient(145%_135%_at_50%_10%,#000_30%,#7D50DC_80%,#E5DCFA_95%)]">
-            {/* <div className="w-full h-full rounded-full  border border-[#2B1E52] p-3"> */}
-            <img src={chatbot} />
-            {/* </div> */}
+          <hr className="flex-1 min-w-4 border-[#2B1E52] border-[0.05rem]" />
+          <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-full overflow-hidden p-3 sm:p-4 border border-[#2B1E52] flex items-center justify-center [background:radial-gradient(145%_135%_at_50%_10%,#000_30%,#7D50DC_80%,#E5DCFA_95%)]">
+            <img src={chatbot} alt="Doccer AI" className="w-full h-full object-contain" />
           </div>
-          <hr className="flex-1 border-[#2B1E52] border-[0.05rem]" />
-          <div className="w-16 h-16 rounded-full overflow-hidden  p-2 border border-[#2B1E52]">
-            <div className="w-full h-full rounded-full  border border-[#2B1E52] p-3.5">
-              <img src={check} />
+          <hr className="flex-1 min-w-4 border-[#2B1E52] border-[0.05rem]" />
+          <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-full overflow-hidden p-1.5 sm:p-2 border border-[#2B1E52]">
+            <div className="w-full h-full rounded-full border border-[#2B1E52] p-2.5 sm:p-3.5 flex items-center justify-center">
+              <img src={check} alt="Answers" className="w-full h-full object-contain" />
             </div>
           </div>
         </div>
-        <p className="text-5xl font-medium text-center leading-[4rem] mt-20 text-white">
+        <p className="text-3xl sm:text-5xl font-medium text-center leading-tight sm:leading-[4rem] mt-10 sm:mt-16 text-white">
           Because Reading the Whole Document Is Overrated
         </p>
-        <p className="text-md font-medium text-center mt-5 text-[#d5cedc]">
+        <p className="text-sm sm:text-base font-medium text-center mt-4 sm:mt-5 text-[#d5cedc]">
           Skip the hassle of skimming.
-          <br /> Upload,ask, and move on like a boss.
+          <br /> Upload, ask, and move on like a boss.
         </p>
 
         <div
           onClick={() => login()}
           className="
-        bg-white px-8 py-2.5 rounded-full mt-20 cursor-pointer shadow-2xl"
+        bg-white px-8 py-2.5 rounded-full mt-10 sm:mt-16 cursor-pointer shadow-2xl"
         >
-          <p className="text-[0.9rem] font-medium text-black">Get Started</p>
+          <p className="text-sm font-medium text-black">Get Started</p>
         </div>
       </div>
     </div>

@@ -52,7 +52,7 @@ const BottomNav = () => {
   ];
 
   return (
-    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[90%] max-w-md px-6 py-2 flex justify-around items-center rounded-3xl bg-white/20 backdrop-blur-xl border border-white/30 shadow-[0_8px_24px_rgba(0,0,0,0.15)] z-50">
+    <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[90%] max-w-md px-6 py-2 flex justify-around items-center rounded-3xl bg-white/20 backdrop-blur-xl border border-white/30 shadow-[0_8px_24px_rgba(0,0,0,0.15)] z-50">
       {navItems.map((item) => {
         const isActive = location.pathname === item.path;
         return (
