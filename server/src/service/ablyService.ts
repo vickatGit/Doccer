@@ -8,7 +8,10 @@ if (!process.env.ABLY_API_KEY) {
 }
 
 // Ably REST client (server-side)
-const rest = new Ably.Rest({ key: process.env.ABLY_API_KEY });
+const rest = new Ably.Rest({
+  key: process.env.ABLY_API_KEY,
+  queryTime: true,
+});
 
 // Channel name helpers
 const userChannelName = (userId: string) => `user:${userId}`;
@@ -102,13 +105,19 @@ export async function publishToUser(
 export async function publishResponseStarted(
   roomId: string,
   userId: string,
-  meta: { requestId?: string; promptSnippet?: string; startedAt?: string } = {}
+  meta: {
+    requestId?: string;
+    promptSnippet?: string;
+    startedAt?: string;
+    chatName?: string;
+  } = {}
 ) {
   const payload = {
     roomId,
     userId,
     promptSnippet: meta.promptSnippet || "",
     requestId: meta.requestId || undefined,
+    chatName: meta.chatName || undefined,
     startedAt: meta.startedAt || new Date().toISOString(),
   };
 
@@ -144,13 +153,19 @@ export async function publishResponseStreamChunk(
 export async function publishResponseDone(
   roomId: string,
   userId: string,
-  finalPayload: { text: any; tokens?: number; finishedAt?: string }
+  finalPayload: {
+    text: any;
+    tokens?: number;
+    finishedAt?: string;
+    chatName?: string;
+  }
 ) {
   const payload = {
     roomId,
     userId,
     final: finalPayload.text,
     tokens: finalPayload.tokens ?? undefined,
+    chatName: finalPayload.chatName || undefined,
     finishedAt: finalPayload.finishedAt || new Date().toISOString(),
   };
 

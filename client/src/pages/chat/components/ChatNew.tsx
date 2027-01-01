@@ -51,10 +51,13 @@ const ChatNew: React.FC<Props> = ({ chat }) => {
 
   return (
     <div
-      // className={`rounded-3xl w-full overflow-hidden  mt-2  bg-gradient-to-b from-[#E4E4E4] via-[#E4E4E4] to-[#c3dca8]  `}
-      className={`rounded-3xl  w-full max-w-[22rem] h-fit overflow-hidden  mt-4 border border-white/20
-               bg-white/30 backdrop-blur-lg shadow-[0_4px_30px_rgba(0,0,0,0.05)]`}
-      // className={`rounded-3xl w-full overflow-hidden  mt-2  `}
+      onClick={() => {
+        if (chat._id?.trim()) {
+          navigate(`/chat/${chat._id}`);
+        }
+      }}
+      className={`rounded-3xl w-full sm:max-w-[22rem] h-fit overflow-hidden mt-4 border border-white/20
+               bg-white/30 backdrop-blur-lg shadow-[0_4px_30px_rgba(0,0,0,0.05)] cursor-pointer`}
     >
       <div className="flex justify-between p-3 items-center">
         <div className="flex">

@@ -1,4 +1,4 @@
-import { getUserDetails } from "@/api";
+import { docApi, getChats, getUserDetails } from "@/api";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "@/pages/chat/components/AppSidebar";
 import ChatPage from "@/pages/chat/components/ChatPage";
@@ -9,7 +9,7 @@ import { setChats } from "@/store/reducers/chat";
 import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useMediaQuery } from "react-responsive";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { initAblyForUser, subscribeToUserChannel } from "../../config/ably";
 import BottomNav from "./components/BottomNav";
 
@@ -20,6 +20,9 @@ const index = () => {
   const chatState = useSelector((state: RootState) => state.chatReducer);
   const authReducer = useSelector((state: RootState) => state.authReducer);
   const navigate = useNavigate();
+  const { chatId } = useParams();
+  const showChatPage =
+    (!isMobile && !isIpad) || Boolean(chatState.selectedChat || chatId);
   const chatStateRef = useRef(chatState);
   useEffect(() => {
     chatStateRef.current = chatState;
@@ -33,23 +36,24 @@ const index = () => {
         // update chat list entry to "AI generating..."
       },
       onResponseDone: (payload: any) => {
-        const updateChats = (answer: string) => {
-          console.log(
-            "room : onDone",
-            JSON.stringify(chatStateRef?.current?.chats, null, 4)
-          );
+        const targetRoomId =
+          payload?.roomId || chatStateRef.current.selectedChat?._id;
+        const updateChats = (answer: string, chatName?: string) => {
           const chats = chatStateRef.current.chats?.map((c) => {
             const chat = { ...c };
-            if (chat._id === chatState.selectedChat?._id) {
+            if (targetRoomId && chat._id === targetRoomId) {
               if (answer) {
                 chat.lastAnswer = answer;
+              }
+              if (chatName) {
+                chat.name = chatName;
               }
             }
             return chat;
           });
-          dispatch(setChats(chats));
+          if (chats) dispatch(setChats(chats));
         };
-        updateChats(payload?.final?.msg);
+        updateChats(payload?.final?.msg, payload?.chatName);
       },
       onResponseFailed: (data: any) => {
         console.log("user :  onResponseFailed", JSON.stringify(data));
@@ -58,22 +62,40 @@ const index = () => {
     });
   };
 
+  const hasAuthToken = Boolean(localStorage.getItem("authToken")?.trim());
+  const isAuthenticated = hasAuthToken && Boolean(docApi);
+
   const getDetails = async () => {
-    const data = await getUserDetails();
-    dispatch(
-      setUser({
-        ...data.data,
-      })
-    );
+    try {
+      const data = await getUserDetails();
+      dispatch(
+        setUser({
+          ...data.data,
+        })
+      );
+    } catch (err) {
+      console.error("Failed to fetch user details:", err);
+    }
   };
   useEffect(() => {
-    const authToken = localStorage.getItem("authToken");
-    if (authToken && authToken.trim()) {
+    if (isAuthenticated && (isMobile || isIpad) && chatId && chatState.chats === null) {
+      getChats({ limit: 10 })
+        .then((res) => {
+          dispatch(setChats(res.chats));
+        })
+        .catch((err) => {
+          console.error("Failed to fetch chats for mobile route:", err);
+        });
+    }
+  }, [isAuthenticated, isMobile, isIpad, chatId, chatState.chats, dispatch]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
       getDetails();
     } else {
-      navigate("/");
+      navigate("/", { replace: true });
     }
-  }, []);
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
     if (authReducer.user) {
@@ -101,6 +123,10 @@ const index = () => {
     //   }
     // }
   }, [chatState.chats]);
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
     <SidebarProvider
       open={false}
@@ -111,11 +137,11 @@ const index = () => {
       }
     >
       <AppSidebar />
-      <main className="flex w-full h-screen overflow-scroll bg-gradient-to-b from-[#ece6f1] via-[#EEEDE4] to-[#EDDEE3]">
-        {(isMobile || isIpad) && !chatState.selectedChat && <Chats />}
+      <main className="flex w-full h-dvh overflow-hidden bg-gradient-to-b from-[#ece6f1] via-[#EEEDE4] to-[#EDDEE3]">
+        {(isMobile || isIpad) && !showChatPage && <Chats />}
         {!isMobile && !isIpad && <Chats />}
-        <ChatPage />
-        {isMobile && <BottomNav />}
+        {showChatPage && <ChatPage />}
+        {isMobile && !showChatPage && <BottomNav />}
       </main>
     </SidebarProvider>
   );

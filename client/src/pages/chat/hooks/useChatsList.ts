@@ -4,7 +4,7 @@ import { setChats } from "@/store/reducers/chat";
 import debounce from "lodash.debounce";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { getChats, GetChatsParams } from "../../../api";
+import { docApi, getChats, GetChatsParams } from "../../../api";
 
 export type DateRange = { start?: string; end?: string } | null;
 
@@ -25,7 +25,9 @@ export function useChatList(options?: { initialLimit?: number }) {
   // ──────────── REFS ─────────────
   const searchRef = useRef(search);
   const dateRangeRef = useRef(dateRange);
-  const lastRequestRef = useRef<string | null>(null);
+  const chatsRef = useRef(chatState.chats);
+  const requestSeqRef = useRef(0);
+  const isFirstFilterRunRef = useRef(true);
 
   useEffect(() => {
     searchRef.current = search;
@@ -34,6 +36,10 @@ export function useChatList(options?: { initialLimit?: number }) {
   useEffect(() => {
     dateRangeRef.current = dateRange;
   }, [dateRange]);
+
+  useEffect(() => {
+    chatsRef.current = chatState.chats;
+  }, [chatState.chats]);
 
   // ──────────── BUILD PARAMS ─────────────
   interface BuildParamsOptions {
@@ -62,6 +68,8 @@ export function useChatList(options?: { initialLimit?: number }) {
   // ──────────── FETCH PAGE ─────────────
   // ⚡ NOTE: This does NOT depend on `search` or `dateRange` directly.
   const fetchPage = async (cursor: string | null, append = true) => {
+    if (!docApi) return;
+
     const params = buildParams({
       cursor,
       search: searchRef.current,
@@ -69,19 +77,19 @@ export function useChatList(options?: { initialLimit?: number }) {
       endDate: dateRangeRef.current?.end,
     });
 
-    const requestKey = JSON.stringify(params);
-    lastRequestRef.current = requestKey;
+    const requestSeq = ++requestSeqRef.current;
     setIsLoading(true);
 
     try {
       const res = await getChats(params);
-      if (lastRequestRef.current !== requestKey) return; // Ignore outdated response
+      if (requestSeq !== requestSeqRef.current) return; // Ignore outdated response
+      const latestChats = chatsRef.current || [];
       const buildChats = () => {
         const existingIds = new Set(
-          append ? chatState?.chats?.map((c) => c._id) : []
+          append ? latestChats.map((c) => c._id) : []
         );
         const newItems = res.chats.filter((c) => !existingIds.has(c._id));
-        return append ? [...(chatState?.chats || []), ...newItems] : newItems;
+        return append ? [...latestChats, ...newItems] : newItems;
       };
       dispatch(setChats(buildChats()));
 
@@ -90,7 +98,9 @@ export function useChatList(options?: { initialLimit?: number }) {
     } catch (err) {
       console.error("fetchPage error:", err);
     } finally {
-      setIsLoading(false);
+      if (requestSeq === requestSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -124,6 +134,10 @@ export function useChatList(options?: { initialLimit?: number }) {
 
   // ──────────── FILTER CHANGES ─────────────
   useEffect(() => {
+    if (isFirstFilterRunRef.current) {
+      isFirstFilterRunRef.current = false;
+      return;
+    }
     debouncedRefresh();
   }, [search, dateRange]);
 

@@ -103,6 +103,7 @@ router.post(
     }
 
     try {
+      const uploadedFiles: any[] = [];
       const uploadedFileIds: mongoose.Types.ObjectId[] = [];
 
       for (const file of files) {
@@ -127,6 +128,7 @@ router.post(
           key: data.Key,
           url: data.Location,
         });
+        uploadedFiles.push(uploadedFile);
         uploadedFileIds.push(uploadedFile._id);
 
         console.log(
@@ -146,7 +148,7 @@ router.post(
 
       res.status(200).json({
         message: "Files uploaded and processed successfully",
-        files: uploadedFileIds,
+        files: uploadedFiles,
       });
     } catch (error) {
       console.error("Error uploading files:", error);
@@ -162,11 +164,27 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
     return res.status(400).send({ message: "no question sent" });
   }
 
+  if (!chatId || !mongoose.Types.ObjectId.isValid(chatId)) {
+    return res.status(400).send({ message: "Valid Chat ID is required" });
+  }
+
   const fChat = await Chat.findOne({ _id: chatId });
+  if (!fChat) {
+    return res.status(404).send({ message: "Chat not found" });
+  }
+
+  let generatedChatName: string | undefined;
   if (fChat.name === "New Chat") {
-    const chatName = await detectChatName(question);
-    fChat.name = chatName;
-    fChat.save();
+    try {
+      const chatName = await detectChatName(question);
+      if (chatName) {
+        fChat.name = chatName;
+        await fChat.save();
+        generatedChatName = chatName;
+      }
+    } catch (err) {
+      console.error("Error detecting/saving chat name:", err);
+    }
   }
 
   // Save question as a message
@@ -181,6 +199,7 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
   try {
     await ablyService.publishResponseStarted(chatId, req.user.userId, {
       promptSnippet: question.slice(0, 120),
+      chatName: generatedChatName,
     });
   } catch (err) {
     console.error("publishResponseStarted err:", err);
@@ -188,12 +207,13 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
   }
 
   // Stream AI response
-  const stream = await getAnswer(question, chatId);
   let fullResponse = "";
   let seq = 0;
   let streamError = false;
 
   try {
+    const stream = await getAnswer(question, chatId);
+
     for await (const event of stream) {
       switch (event.type) {
         case "message-start":
@@ -253,6 +273,7 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
           try {
             await ablyService.publishResponseDone(chatId, req.user.userId, {
               text: message,
+              chatName: generatedChatName,
             });
           } catch (err) {
             console.error("publishResponseDone err:", err);
@@ -281,7 +302,10 @@ router.post("/message/ask/:chatId", async (req: AuthRequest, res: any) => {
 
   console.log("full response : ", fullResponse);
   // respond to HTTP caller if appropriate (this route previously used SSE/res.write)
-  return res.status(200).json({ status: streamError ? "failed" : "ok" });
+  return res.status(200).json({
+    status: streamError ? "failed" : "ok",
+    chatName: generatedChatName,
+  });
 });
 
 router.post("/", async (req: AuthRequest, res: Response) => {
@@ -420,8 +444,9 @@ function escapeRegex(text: string) {
 router.get("/message/:chatId", async (req: AuthRequest, res: Response) => {
   try {
     const { chatId } = req.params;
-    if (!chatId) {
-      res.status(400).send({ message: "Chat ID is required" });
+    if (!chatId || !mongoose.Types.ObjectId.isValid(chatId)) {
+      res.status(400).send({ message: "Valid Chat ID is required" });
+      return;
     }
 
     const { cursor, limit = 20 } = req.query;
