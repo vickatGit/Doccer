@@ -28,7 +28,7 @@ const ChatPage = () => {
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const [responseStream, setResponseStream] = useState<string | null>("");
   const { messages, isLoading, hasMore, loadOlderMessages, addMessage } =
-    useChatPagination(chatState.selectedChat?._id!);
+    useChatPagination(chatState.selectedChat?._id);
   const [open, setOpen] = useState(false);
   const chatStateRef = useRef(chatState);
 
@@ -217,7 +217,7 @@ const ChatPage = () => {
           },
           onStream: (payload: any) => {
             console.log("room : onStream");
-            setResponseStream((prev) => (prev += payload.chunk));
+            setResponseStream((prev) => (prev ?? "") + (payload.chunk ?? ""));
             // appendStreamChunk(payload.chunk);
             // bottomRef?.current?.scrollIntoView({ behavior: "smooth" });
             if (isUserNearBottomRef.current) {

@@ -8,7 +8,10 @@ if (!process.env.ABLY_API_KEY) {
 }
 
 // Ably REST client (server-side)
-const rest = new Ably.Rest({ key: process.env.ABLY_API_KEY });
+const rest = new Ably.Rest({
+  key: process.env.ABLY_API_KEY,
+  queryTime: true,
+});
 
 // Channel name helpers
 const userChannelName = (userId: string) => `user:${userId}`;

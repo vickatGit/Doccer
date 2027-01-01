@@ -18,7 +18,7 @@ interface UseChatPaginationResult {
 }
 
 export const useChatPagination = (
-  chatId: string,
+  chatId?: string,
   limit: number = 10
 ): UseChatPaginationResult => {
   // const [messages, setMessages] = useState<IMessage[]>([]);
@@ -30,6 +30,13 @@ export const useChatPagination = (
 
   // Fetch initial messages
   useEffect(() => {
+    if (!chatId) {
+      dispatch(setMessages([]));
+      setOldestCursor(null);
+      setHasMore(false);
+      return;
+    }
+
     (async () => {
       setIsLoading(true);
       try {
@@ -52,7 +59,7 @@ export const useChatPagination = (
 
   // Fetch older messages (when scrolled to top)
   const loadOlderMessages = useCallback(async () => {
-    if (!hasMore || isLoading) return;
+    if (!chatId || !hasMore || isLoading) return;
 
     setIsLoading(true);
     try {

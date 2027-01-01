@@ -420,8 +420,9 @@ function escapeRegex(text: string) {
 router.get("/message/:chatId", async (req: AuthRequest, res: Response) => {
   try {
     const { chatId } = req.params;
-    if (!chatId) {
-      res.status(400).send({ message: "Chat ID is required" });
+    if (!chatId || !mongoose.Types.ObjectId.isValid(chatId)) {
+      res.status(400).send({ message: "Valid Chat ID is required" });
+      return;
     }
 
     const { cursor, limit = 20 } = req.query;
